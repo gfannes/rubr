@@ -5,49 +5,48 @@ const Env = @import("Env.zig");
 pub const Args = struct {
     const Self = @This();
 
-    env: Env,
+    a: std.mem.Allocator,
     argv: [][]const u8 = &.{},
+    head: usize = 0,
+
+    pub fn deinit(self: *Self) void {
+        for (self.argv) |arg|
+            self.a.free(arg);
+        self.a.free(self.argv);
+    }
 
     pub fn setupFromOS(self: *Self, os_args: std.process.Args) !void {
-        const a = self.env.aa;
+        self.argv = try self.a.alloc([]const u8, os_args.vector.len);
 
-        self.argv = try a.alloc([]const u8, os_args.vector.len);
-
-        var it = try os_args.iterateAllocator(self.env.a);
+        var it = try os_args.iterateAllocator(self.a);
         defer it.deinit();
+
         var ix: usize = 0;
-        while (it.next()) |os_arg| {
-            self.argv[ix] = try a.dupe(u8, os_arg);
-            ix += 1;
-        }
+        while (it.next()) |os_arg| : (ix += 1)
+            self.argv[ix] = try self.a.dupe(u8, os_arg);
 
         // This is necessary for Windows: os_args.vector.len is too long.
         self.argv.len = ix;
     }
     pub fn setupFromData(self: *Self, argv: []const []const u8) !void {
-        const a = self.env.aa;
+        self.argv = try self.a.alloc([]const u8, argv.len);
 
-        self.argv = try a.alloc([]const u8, argv.len);
-        for (argv, 0..) |slice, ix| {
-            self.argv[ix] = try a.dupe(u8, slice);
-        }
+        for (argv, 0..) |slice, ix|
+            self.argv[ix] = try self.a.dupe(u8, slice);
     }
 
     pub fn pop(self: *Self) ?Arg {
-        if (self.argv.len == 0) return null;
+        if (self.head == self.argv.len)
+            return null;
 
-        const a = self.env.aa;
-        const arg = a.dupe(u8, self.argv[0]) catch return null;
-        self.argv.ptr += 1;
-        self.argv.len -= 1;
-
-        return Arg{ .arg = arg };
+        defer self.head += 1;
+        return Arg{ .arg = self.argv[self.head] };
     }
 
     // Can only be called when there was something popped first
     pub fn unpop(self: *Self) void {
-        self.argv.ptr -= 1;
-        self.argv.len += 1;
+        if (self.head > 0)
+            self.head -= 1;
     }
 };
 
@@ -67,11 +66,10 @@ pub const Arg = struct {
 
 test "cli" {
     const ut = std.testing;
-    var env_inst = Env.Instance{};
-    env_inst.init();
-    defer env_inst.deinit();
 
-    var args = Args{ .env = env_inst.env() };
+    var args: Args = .{ .a = ut.allocator };
+    defer args.deinit();
+
     try args.setupFromData(&[_][]const u8{ "exe", "-h" });
 
     {
