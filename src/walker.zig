@@ -59,9 +59,12 @@ pub const Walker = struct {
 
         const path = self.path;
 
-        try cb.call(dir, path, null, Kind.Enter);
-        try self._walk(dir, cb);
-        try cb.call(dir, path, null, Kind.Leave);
+        const recurse: bool = try cb.call(dir, path, null, Kind.Enter);
+
+        if (recurse)
+            try self._walk(dir, cb);
+
+        _ = try cb.call(dir, path, null, Kind.Leave);
     }
 
     fn _walk(self: *Walker, dir: std.Io.Dir, cb: anytype) !void {
@@ -106,7 +109,7 @@ pub const Walker = struct {
                             continue;
                     }
 
-                    try cb.call(dir, self.path, offsets, Kind.File);
+                    _ = try cb.call(dir, self.path, offsets, Kind.File);
                 },
                 std.Io.File.Kind.directory => {
                     if (slc.last(self.ignore_stack.items)) |e| {
@@ -120,11 +123,12 @@ pub const Walker = struct {
 
                     const path = self.path;
 
-                    try cb.call(subdir, path, offsets, Kind.Enter);
+                    const recurse: bool = try cb.call(subdir, path, offsets, Kind.Enter);
 
-                    try self._walk(subdir, cb);
+                    if (recurse)
+                        try self._walk(subdir, cb);
 
-                    try cb.call(subdir, path, offsets, Kind.Leave);
+                    _ = try cb.call(subdir, path, offsets, Kind.Leave);
                 },
                 else => {},
             }

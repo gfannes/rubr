@@ -21,6 +21,11 @@ pub const Node = struct {
         defer r.deinit();
         v.write(&r);
     }
+    pub fn write2(v: anytype, w: *std.Io.Writer, arg: anytype) void {
+        var r = Node.root(w);
+        defer r.deinit();
+        v.write(&r, arg);
+    }
 
     pub fn root(w: ?*std.Io.Writer) Node {
         return .{ .w = w, .has_block = true };
