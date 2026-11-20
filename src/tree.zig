@@ -110,11 +110,23 @@ pub fn Tree(Data: type) type {
         pub fn dfs(self: *Self, id: Id, cb: anytype) CallbackErrorSet(@TypeOf(cb.*))!void {
             const n = &self.nodes.items[id];
             const entry = Entry{ .id = id, .data = &n.data };
-            const recurse: bool = try cb.call(entry, true);
-            if (recurse)
-                for (n.child_ids.items) |child_id|
-                    try self.dfs(child_id, cb);
-            _ = try cb.call(entry, false);
+
+            switch (@TypeOf(try cb.call(entry, true))) {
+                bool => {
+                    const recurse: bool = try cb.call(entry, true);
+                    if (recurse)
+                        for (n.child_ids.items) |child_id|
+                            try self.dfs(child_id, cb);
+                    _ = try cb.call(entry, false);
+                },
+                void => {
+                    try cb.call(entry, true);
+                    for (n.child_ids.items) |child_id|
+                        try self.dfs(child_id, cb);
+                    try cb.call(entry, false);
+                },
+                else => @compileError("Expected cb.call() to return bool or void"),
+            }
         }
 
         pub fn each(self: *Self, cb: anytype) CallbackErrorSet(@TypeOf(cb.*))!void {

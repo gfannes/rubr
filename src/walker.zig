@@ -59,12 +59,22 @@ pub const Walker = struct {
 
         const path = self.path;
 
-        const recurse: bool = try cb.call(dir, path, null, Kind.Enter);
+        switch (@TypeOf(try cb.call(dir, path, null, Kind.Enter))) {
+            bool => {
+                const recurse: bool = try cb.call(dir, path, null, Kind.Enter);
+                if (recurse)
+                    try self._walk(dir, cb);
+                _ = try cb.call(dir, path, null, Kind.Leave);
+            },
+            void => {
+                try cb.call(dir, path, null, Kind.Enter);
 
-        if (recurse)
-            try self._walk(dir, cb);
+                try self._walk(dir, cb);
 
-        _ = try cb.call(dir, path, null, Kind.Leave);
+                try cb.call(dir, path, null, Kind.Leave);
+            },
+            else => @compileError("Expected cb.call() to return bool or void"),
+        }
     }
 
     fn _walk(self: *Walker, dir: std.Io.Dir, cb: anytype) !void {
@@ -123,12 +133,20 @@ pub const Walker = struct {
 
                     const path = self.path;
 
-                    const recurse: bool = try cb.call(subdir, path, offsets, Kind.Enter);
-
-                    if (recurse)
-                        try self._walk(subdir, cb);
-
-                    _ = try cb.call(subdir, path, offsets, Kind.Leave);
+                    switch (@TypeOf(try cb.call(subdir, path, offsets, Kind.Enter))) {
+                        bool => {
+                            const recurse: bool = try cb.call(subdir, path, offsets, Kind.Enter);
+                            if (recurse)
+                                try self._walk(subdir, cb);
+                            _ = try cb.call(subdir, path, offsets, Kind.Leave);
+                        },
+                        void => {
+                            try cb.call(subdir, path, offsets, Kind.Enter);
+                            try self._walk(subdir, cb);
+                            try cb.call(subdir, path, offsets, Kind.Leave);
+                        },
+                        else => @compileError("Expected cb.call() to return bool or void"),
+                    }
                 },
                 else => {},
             }
