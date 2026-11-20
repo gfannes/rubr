@@ -73,7 +73,7 @@ pub const Walker = struct {
 
                 try cb.call(dir, path, null, Kind.Leave);
             },
-            else => @compileError("Expected cb.call() to return bool or void"),
+            else => @compileError("Expected rubr.walker.Walker.cb.call() to return bool or void"),
         }
     }
 
@@ -145,7 +145,7 @@ pub const Walker = struct {
                             try self._walk(subdir, cb);
                             try cb.call(subdir, path, offsets, Kind.Leave);
                         },
-                        else => @compileError("Expected cb.call() to return bool or void"),
+                        else => @compileError("Expected rubr.walker.Walker.cb.call() to return bool or void"),
                     }
                 },
                 else => {},

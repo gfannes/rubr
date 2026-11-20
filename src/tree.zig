@@ -125,7 +125,7 @@ pub fn Tree(Data: type) type {
                         try self.dfs(child_id, cb);
                     try cb.call(entry, false);
                 },
-                else => @compileError("Expected cb.call() to return bool or void"),
+                else => @compileError("Expected rubr.tree.Tree.cb.call() to return bool or void"),
             }
         }
 
