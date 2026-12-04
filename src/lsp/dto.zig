@@ -7,7 +7,7 @@ pub const String = []const u8;
 
 pub const Request = struct {
     pub const Params = struct {
-        capabilities: ?ClientCapabilities = null,
+        capabilities: ?std.json.Value = null,
         clientInfo: ?ClientInfo = null,
         processId: ?usize = null,
         rootPath: ?String = null,
@@ -281,6 +281,7 @@ pub const ServerCapabilities = struct {
     pub const TextDocumentSyncOptions = struct {
         openClose: ?bool = true,
         change: ?u32 = 2,
+        save: ?struct { includeText: bool = false } = null,
     };
     pub const CompletionOptions = struct {
         triggerCharacters: ?[]const String = null,
