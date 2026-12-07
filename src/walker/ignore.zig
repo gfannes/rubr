@@ -42,9 +42,9 @@ pub const Ignore = struct {
         var self = Self.init(a);
         errdefer self.deinit();
 
-        var strange_content = strng.Strange{ .content = content };
+        var strange_content: strng.Strange = .init(content);
         while (strange_content.popLine()) |line| {
-            var strange_line = strng.Strange{ .content = line };
+            var strange_line: strng.Strange = .init(line);
 
             // Trim
             _ = strange_line.popMany(' ');

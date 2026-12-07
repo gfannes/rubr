@@ -102,7 +102,7 @@ pub const Glob = struct {
 
         var glob = Glob{ .a = a };
 
-        var strange = strng.Strange{ .content = config.pattern };
+        var strange: strng.Strange = .init(config.pattern);
 
         var wildcard = try Wildcard.fromStr(config.front);
 
